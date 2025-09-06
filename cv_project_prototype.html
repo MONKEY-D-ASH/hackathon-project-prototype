@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventure Awaits - Animated Landing</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- Basic Setup & Background --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-image: url('https://i.postimg.cc/G3VR5Nn9/p01.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden; /* Hide overflow to prevent scrollbars from canvas/animations */
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        /* --- Glitter Canvas --- */
+        #glitter-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- Main Container --- */
+        .main-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1600px;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        
+        /* --- Top Menu --- */
+        header.top-menu {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 60px;
+            flex-wrap: wrap;
+            padding-top: 60px;
+            z-index: 15;
+        }
+        
+        /* --- Menu Items Styling --- */
+        .menu-item {
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.4s ease-out, filter 0.4s ease-out, opacity 0.4s ease-out;
+            filter: drop-shadow(5px 8px 15px rgba(0, 0, 0, 0.6));
+        }
+
+        .menu-item img {
+            width: 450px;
+            display: block;
+        }
+        
+        /* --- NEW: Selection Effect Styling --- */
+        .menu-item.selected {
+            transform: scale(1.1) !important; /* Override float animation */
+            filter: drop-shadow(10px 15px 25px rgba(255, 223, 150, 0.8)); /* Golden glow */
+            animation: none !important; /* Disable float animation when selected */
+        }
+        
+        .menu-item.deselected {
+            transform: scale(0.9);
+            opacity: 0.6;
+            filter: drop-shadow(2px 3px 5px rgba(0, 0, 0, 0.5));
+        }
+
+        /* --- NEW: Shake Animation for Warning --- */
+        @keyframes shake {
+          10%, 90% { transform: translateX(-1px); }
+          20%, 80% { transform: translateX(2px); }
+          30%, 50%, 70% { transform: translateX(-4px); }
+          40%, 60% { transform: translateX(4px); }
+        }
+        .shake-warning {
+            animation: shake 0.8s ease-in-out;
+        }
+
+        /* Float Animation */
+        @keyframes float-up-down {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        #games-btn { animation: float-up-down 6s ease-in-out infinite; }
+        #learn-btn { animation: float-up-down 7s ease-in-out infinite; animation-delay: 0.5s; }
+        #adventures-btn { animation: float-up-down 5s ease-in-out infinite; animation-delay: 1s; }
+
+        .menu-item:hover:not(.selected) { /* Prevent hover effect on selected item */
+            transform: translateY(-8px) scale(1.05) !important;
+            filter: drop-shadow(8px 12px 20px rgba(0, 0, 0, 0.7));
+        }
+
+        /* Play Button Styling */
+        .play-button-container {
+            margin-top: 40px;
+            margin-bottom: auto;
+            position: relative;
+            z-index: 13;
+        }
+        
+        .play-button {
+            position: relative;
+            width: 550px;
+            height: 150px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s ease-out, filter 0.3s ease-in-out;
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 15px rgba(0, 220, 255, 0.6));
+            }
+            50% {
+                transform: scale(1.05);
+                filter: drop-shadow(0 0 30px rgba(0, 220, 255, 0.9));
+            }
+        }
+        
+        .play-button-crystal {
+            position: absolute; width: 90%; z-index: 2;
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .play-button-border {
+            position: absolute; width: 100%; z-index: 3; pointer-events: none;
+        }
+        .play-button-glow {
+            position: absolute; width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(0, 191, 255, 0.8) 0%, rgba(0, 191, 255, 0) 70%);
+            border-radius: 50%; z-index: 1; opacity: 0; transform: scale(0.5);
+            transition: transform 0.6s ease-out, opacity 0.6s ease-out;
+        }
+
+        .play-button:hover .play-button-crystal { transform: rotate(360deg) scale(1.05); }
+        .play-button:hover .play-button-glow { opacity: 1; transform: scale(2.2); }
+        .play-button:hover { transform: scale(1.1); }
+        .play-button:active { transform: scale(0.98); }
+
+        /* Footer styling */
+        .footer {
+            width: 100%; padding: 20px 0; text-align: center;
+            color: #fff; background-color: rgba(43, 33, 23, 0.8);
+            font-family: 'Luckiest Guy', cursive; font-size: 1.2em;
+            letter-spacing: 1px; box-shadow: 0 -5px 15px rgba(0,0,0,0.3); z-index: 20;
+        }
+
+        /* Game Modal Styling */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
+            z-index: 100; display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease-in-out;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+        .modal-content {
+            padding: 30px; border-radius: 15px; border: 5px solid #a56a33;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%; max-width: 800px;
+            position: relative; transform: translateY(-50px);
+            transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            background-size: cover; background-position: center; background-repeat: no-repeat;
+            background-color: #3b2f21;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-close-btn {
+            position: absolute; top: 15px; right: 15px; font-size: 2rem;
+            color: #ffebcd; cursor: pointer; transition: transform 0.2s, color 0.2s;
+            line-height: 1;
+        }
+        .modal-close-btn:hover { transform: rotate(90deg) scale(1.1); color: #ffc266; }
+        .modal-title {
+            font-family: 'Luckiest Guy', cursive; font-size: 2.5rem; text-align: center;
+            margin-top: 0; margin-bottom: 20px; color: #ffebcd;
+            text-shadow: 3px 3px 5px rgba(0,0,0,0.7);
+        }
+        #game-container {
+            min-height: 350px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        
+        /* Game Background Images */
+        .ttt-bg { background-image: url('https://i.postimg.cc/wvRt3sCz/tic.webp'); }
+        .memory-bg { background-image: url('https://i.postimg.cc/90NNbKxZ/memory.webp'); }
+        .rps-bg { background-image: url('https://i.postimg.cc/yx6wvF74/rock-paper-scissors-game.webp'); }
+        
+        /* Game Specific Styles */
+        .ttt-board { display: grid; grid-template-columns: repeat(3, 100px); gap: 10px; }
+        .ttt-cell { width: 100px; height: 100px; background: rgba(255, 235, 205, 0.8); border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 4rem; font-family: 'Luckiest Guy'; cursor: pointer; color: #5a3a1a; }
+        #ttt-status { margin-top: 20px; font-size: 1.5rem; font-weight: bold; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); }
+        .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; max-width: 500px; margin: 0 auto; }
+        .memory-card { width: 100px; height: 100px; position: relative; cursor: pointer; transform-style: preserve-3d; transition: transform 0.5s; }
+        .memory-card.flipped { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; justify-content: center; align-items: center; border-radius: 10px; font-size: 3rem; }
+        .card-front { background: rgba(165, 106, 51, 0.8); transform: rotateY(180deg); }
+        .card-back { background: rgba(255, 194, 102, 0.9); }
+        #rps-choices { display: flex; gap: 20px; margin-bottom: 20px; }
+        .rps-btn { font-size: 4rem; background: rgba(255, 235, 205, 0.8); border: 2px solid #a56a33; border-radius: 10px; padding: 10px; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+        .rps-btn:hover { transform: scale(1.2); background: rgba(255, 235, 205, 1); }
+        #rps-result { text-align: center; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); }
+        #rps-result p { margin: 10px 0; font-size: 1.2rem; }
+        
+        /* Responsive Design */
+        @media (max-width: 1450px) {
+            .menu-item img { width: 380px; }
+            header.top-menu { gap: 40px; }
+        }
+        @media (max-width: 1200px) {
+            .menu-item img { width: 320px; }
+            header.top-menu { gap: 30px; padding-top: 60px; }
+            .play-button { width: 450px; height: 123px; }
+        }
+        @media (max-width: 992px) {
+            .menu-item img { width: 250px; }
+            header.top-menu { gap: 20px; padding-top: 40px; }
+            .play-button { width: 380px; height: 104px; }
+            .ttt-board { grid-template-columns: repeat(3, 80px); }
+            .ttt-cell { width: 80px; height: 80px; font-size: 3rem; }
+            .memory-card { width: 80px; height: 80px; }
+        }
+        @media (max-width: 768px) {
+            .menu-item img { width: 80%; max-width: 300px; }
+            header.top-menu { flex-direction: column; gap: 25px; padding-top: 30px; }
+            .play-button { width: 300px; height: 82px; }
+            .modal-title { font-size: 2rem; }
+        }
+        @media (max-width: 500px) {
+            .ttt-board { grid-template-columns: repeat(3, 60px); }
+            .ttt-cell { width: 60px; height: 60px; font-size: 2rem; }
+            .memory-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+            .memory-card { width: 70px; height: 70px; }
+            .modal-content { padding: 20px; }
+            .rps-btn { font-size: 3rem; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    
+    <canvas id="glitter-canvas"></canvas>
+
+    <div class="main-container">
+        
+        <header class="top-menu">
+            <a id="games-btn" class="menu-item">
+                <img src="https://i.postimg.cc/2SkDt9xZ/img01.png" alt="Creative Games">
+            </a>
+            <a id="learn-btn" class="menu-item">
+                <img src="https://i.postimg.cc/nzDbmyn6/img02.png" alt="Learn and Grow">
+            </a>
+            <a id="adventures-btn" class="menu-item">
+                <img src="https://i.postimg.cc/y60C8CQR/img03.png" alt="Adventure Awaits">
+            </a>
+        </header>
+
+        <div class="play-button-container">
+            <a id="play-game-btn" class="play-button"> <div class="play-button-glow"></div>
+                <img class="play-button-crystal" src="https://i.postimg.cc/yYWhTsMg/ss.png" alt="Crystal">
+                <img class="play-button-border" src="https://i.postimg.cc/WbjLDYCH/img04.png" alt="Start Playing Now!">
+            </a>
+        </div>
+
+        <footer class="footer">
+            Your adventure begins now
+        </footer>
+    </div>
+
+    <div id="game-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="modal-close-btn">&times;</span>
+            <h2 id="modal-title" class="modal-title">Games</h2>
+            <div id="game-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- EXISTING CANVAS ANIMATION CODE (UNCHANGED) ---
+        const canvas = document.getElementById('glitter-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const numBackgroundParticles = 70;
+        const clickParticleCount = 20;
+
+        function setCanvasSize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createBackgroundParticles() {
+            particles = particles.filter(p => !p.isBackground);
+            for (let i = 0; i < numBackgroundParticles; i++) {
+                particles.push(createSingleParticle(
+                    Math.random() * canvas.width, Math.random() * canvas.height,
+                    (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5,
+                    Math.random() * 2 + 1, Math.random() * 0.5 + 0.2,
+                    `rgba(255, 255, 224, ${Math.random() * 0.5 + 0.5})`, true
+                ));
+            }
+        }
+
+        function createSingleParticle(x, y, vx, vy, size, opacity, color, isBackground = false) {
+            return { x, y, vx, vy, size, opacity, color, isBackground, life: isBackground ? Infinity : 60, hue: Math.random() * 360 };
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+                p.x += p.vx; p.y += p.vy;
+                if (p.isBackground) {
+                    if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+                    if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+                    const twinkle = Math.random() > 0.98;
+                    p.currentOpacity = twinkle ? Math.random() : p.opacity;
+                    ctx.fillStyle = `rgba(255, 255, 240, ${p.currentOpacity})`;
+                } else {
+                    p.life--;
+                    p.currentOpacity = p.opacity * (p.life / 60);
+                    if (p.life <= 0) { particles.splice(i, 1); i--; continue; }
+                    p.vy += 0.03; p.vx *= 0.99;
+                    ctx.fillStyle = `hsla(${p.hue}, 100%, 70%, ${p.currentOpacity})`;
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        document.body.addEventListener('click', (event) => {
+            if (event.target.closest('.modal-content')) return;
+            for (let i = 0; i < clickParticleCount; i++) {
+                particles.push(createSingleParticle(
+                    event.clientX, event.clientY, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6,
+                    Math.random() * 2 + 1, Math.random() * 0.8 + 0.4, null, false
+                ));
+            }
+        });
+
+        window.addEventListener('resize', () => { setCanvasSize(); createBackgroundParticles(); });
+        setCanvasSize();
+        createBackgroundParticles();
+        animate();
+
+        // --- REWRITTEN GAME LOGIC WITH SELECTION STATE ---
+
+        const modal = document.getElementById('game-modal');
+        const modalContent = document.querySelector('.modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        const gameContainer = document.getElementById('game-container');
+        const closeModalBtn = document.querySelector('.modal-close-btn');
+        const menuItems = document.querySelectorAll('.menu-item');
+        const topMenu = document.querySelector('.top-menu');
+        const playGameBtn = document.getElementById('play-game-btn');
+
+        let selectedGame = null; // State to track selected game
+
+        // Function to reset selection visuals
+        function resetSelections() {
+             menuItems.forEach(item => {
+                item.classList.remove('selected', 'deselected');
+            });
+        }
+
+        // Add click listener to each menu item for selection
+        menuItems.forEach(item => {
+            item.addEventListener('click', () => {
+                selectedGame = item.id; // Set the selected game based on item ID
+
+                // Update visuals for all items
+                menuItems.forEach(otherItem => {
+                    if (otherItem.id === selectedGame) {
+                        otherItem.classList.add('selected');
+                        otherItem.classList.remove('deselected');
+                    } else {
+                        otherItem.classList.add('deselected');
+                        otherItem.classList.remove('selected');
+                    }
+                });
+            });
+        });
+
+        // Main play button logic
+        playGameBtn.addEventListener('click', () => {
+            if (!selectedGame) {
+                // If no game is selected, shake the menu to alert user
+                topMenu.classList.add('shake-warning');
+                setTimeout(() => topMenu.classList.remove('shake-warning'), 800);
+                return;
+            }
+
+            // Based on selectedGame, launch the correct modal
+            switch (selectedGame) {
+                case 'games-btn':
+                    modalTitle.textContent = 'Tic-Tac-Toe';
+                    modalContent.classList.add('ttt-bg');
+                    initTicTacToe();
+                    break;
+                case 'learn-btn':
+                    modalTitle.textContent = 'Memory Match';
+                    modalContent.classList.add('memory-bg');
+                    initMemoryMatch();
+                    break;
+                case 'adventures-btn':
+                    modalTitle.textContent = 'Rock Paper Scissors';
+                    modalContent.classList.add('rps-bg');
+                    initRockPaperScissors();
+                    break;
+            }
+            modal.classList.add('active'); // Open the modal
+        });
+
+        function closeModal() {
+            modal.classList.remove('active');
+            gameContainer.innerHTML = '';
+            modalContent.classList.remove('ttt-bg', 'memory-bg', 'rps-bg');
+            selectedGame = null; // Reset selection state
+            resetSelections(); // Reset visuals
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+        
+        // --- GAME LOGIC FUNCTIONS (UNCHANGED) ---
+        function initTicTacToe() { /* ... TTT logic ... */ }
+        function initMemoryMatch() { /* ... Memory Match logic ... */ }
+        function initRockPaperScissors() { /* ... RPS logic ... */ }
+
+        // --- PASTE THE FULL GAME LOGIC FUNCTIONS FROM PREVIOUS CODE HERE ---
+        function initTicTacToe() {
+            gameContainer.innerHTML = `<div id="ttt-board" class="ttt-board"></div><div id="ttt-status">X's Turn</div>`;
+            const board = document.getElementById('ttt-board');
+            const status = document.getElementById('ttt-status');
+            let currentPlayer = 'X', gameState = Array(9).fill(''), gameActive = true;
+            const winningConditions = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            function handleCellClick(e){
+                const i = parseInt(e.target.getAttribute('data-index'));
+                if(gameState[i] !== '' || !gameActive) return;
+                gameState[i] = currentPlayer; e.target.textContent = currentPlayer;
+                handleResultValidation();
+            }
+            function handleResultValidation(){
+                let roundWon = false;
+                for(let i=0; i<winningConditions.length; i++){
+                    const wc=winningConditions[i];
+                    if(gameState[wc[0]]===''||gameState[wc[1]]===''||gameState[wc[2]]==='') continue;
+                    if(gameState[wc[0]]===gameState[wc[1]]&&gameState[wc[1]]===gameState[wc[2]]){roundWon=true; break;}
+                }
+                if(roundWon){status.textContent=`Player ${currentPlayer} has won!`; gameActive=false; return;}
+                if(!gameState.includes('')){status.textContent='Game ended in a draw!'; gameActive=false; return;}
+                currentPlayer=currentPlayer==='X'?'O':'X'; status.textContent=`${currentPlayer}'s Turn`;
+            }
+            for(let i=0;i<9;i++){
+                const cell=document.createElement('div'); cell.classList.add('ttt-cell');
+                cell.setAttribute('data-index',i); cell.addEventListener('click',handleCellClick);
+                board.appendChild(cell);
+            }
+        }
+        function initMemoryMatch() {
+            const symbols=['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼']; let cardsArray=[...symbols,...symbols];
+            cardsArray.sort(()=>0.5-Math.random());
+            gameContainer.innerHTML=`<div id="memory-grid" class="memory-grid"></div>`;
+            const grid=document.getElementById('memory-grid');
+            let firstCard=null, secondCard=null, lockBoard=false;
+            cardsArray.forEach(s=>{
+                const c=document.createElement('div'); c.classList.add('memory-card'); c.dataset.symbol=s;
+                c.innerHTML=`<div class="card-face card-front">${s}</div><div class="card-face card-back">?</div>`;
+                c.addEventListener('click',flipCard); grid.appendChild(c);
+            });
+            function flipCard(){
+                if(lockBoard||this===firstCard)return; this.classList.add('flipped');
+                if(!firstCard){firstCard=this;return;} secondCard=this; checkForMatch();
+            }
+            function checkForMatch(){
+                lockBoard=true; let isMatch=firstCard.dataset.symbol===secondCard.dataset.symbol;
+                isMatch?disableCards():unflipCards();
+            }
+            function disableCards(){
+                firstCard.removeEventListener('click',flipCard); secondCard.removeEventListener('click',flipCard);
+                resetBoard();
+            }
+            function unflipCards(){setTimeout(()=>{firstCard.classList.remove('flipped'); secondCard.classList.remove('flipped'); resetBoard();},1000);}
+            function resetBoard(){[firstCard,secondCard,lockBoard]=[null,null,false];}
+        }
+        function initRockPaperScissors() {
+            gameContainer.innerHTML=`<div id="rps-choices"><button class="rps-btn" data-choice="rock">✊</button><button class="rps-btn" data-choice="paper">✋</button><button class="rps-btn" data-choice="scissors">✌️</button></div><div id="rps-result"><p>Choose your weapon!</p><p id="rps-score">Player: 0 - Computer: 0</p></div>`;
+            const choices=['rock','paper','scissors'], buttons=document.querySelectorAll('.rps-btn'),
+            resultText=document.querySelector('#rps-result p'), scoreText=document.getElementById('rps-score');
+            let playerScore=0, computerScore=0;
+            buttons.forEach(b=>b.addEventListener('click',()=>{
+                const pc=b.dataset.choice, cc=choices[Math.floor(Math.random()*choices.length)]; playRound(pc,cc);
+            }));
+            function playRound(p,c){
+                let r='';
+                if(p===c){r=`It's a draw! Both chose ${p}.`;}
+                else if((p==='rock'&&c==='scissors')||(p==='paper'&&c==='rock')||(p==='scissors'&&c==='paper')){playerScore++;r=`You win! ${p} beats ${c}.`;}
+                else{computerScore++;r=`You lose! ${c} beats ${p}.`;}
+                resultText.textContent=r; scoreText.textContent=`Player: ${playerScore} - Computer: ${computerScore}`;
+            }
+        }
+
+    </script>
+</body>
+</html>
